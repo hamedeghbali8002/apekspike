@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APEX SPIKE — ربات معاملاتی طلا</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,300&family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== SPLASH SCREEN ===== */
+#splash {
+  position: fixed; inset: 0; z-index: 99999;
+  background: #000308;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; cursor: none;
+}
+#splash-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+/* Left side: Earth */
+.splash-left {
+  position: relative; z-index: 10;
+  flex: 1; display: flex; align-items: center; justify-content: center;
+}
+/* Right side: Text */
+.splash-right {
+  position: relative; z-index: 10;
+  flex: 1; display: flex; flex-direction: column;
+  justify-content: center; align-items: flex-start;
+  padding: 0 60px 0 20px;
+}
+.splash-inner {
+  position: relative; z-index: 10;
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+}
+.splash-eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; letter-spacing: 4px;
+  color: rgba(100,200,255,0.6);
+  text-transform: uppercase; margin-bottom: 20px;
+  opacity: 0; animation: splashFadeUp .8s .5s forwards;
+}
+.splash-logo {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(52px, 7vw, 100px);
+  font-weight: 800; letter-spacing: -3px; line-height: .9;
+  color: #ffffff;
+  text-shadow: 0 0 60px rgba(100,200,255,0.4), 0 0 120px rgba(100,180,255,0.15);
+  margin-bottom: 16px;
+  opacity: 0; animation: splashFadeUp .9s .65s forwards;
+}
+.splash-logo span {
+  display: block;
+  background: linear-gradient(135deg, #c4a96e 0%, #f0d080 40%, #c4a96e 70%, #fff8e0 100%);
+  background-size: 200%;
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  animation: goldShimmerS 3s ease infinite;
+}
+@keyframes goldShimmerS { 0%,100%{background-position:0%} 50%{background-position:100%} }
+.splash-subtitle {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px; letter-spacing: 3px;
+  color: rgba(255,255,255,0.35);
+  text-transform: uppercase; margin-bottom: 36px;
+  opacity: 0; animation: splashFadeUp .8s .8s forwards;
+}
+.splash-divider {
+  width: 48px; height: 1px;
+  background: linear-gradient(90deg, rgba(100,200,255,0.6), rgba(212,168,67,0.4));
+  margin-bottom: 32px;
+  opacity: 0; animation: splashFadeUp .8s .9s forwards;
+}
+.splash-stats {
+  display: flex; gap: 32px; margin-bottom: 40px;
+  opacity: 0; animation: splashFadeUp .8s 1s forwards;
+}
+.splash-stat { text-align: left; }
+.splash-stat-val {
+  font-family: 'Syne', sans-serif; font-size: 28px;
+  font-weight: 800; letter-spacing: -1px; color: #fff;
+  display: block; margin-bottom: 4px;
+}
+.splash-stat-val.gold {
+  background: linear-gradient(135deg,#c4a96e,#f0d080);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.splash-stat-val.blue { color: #7dd3f8; }
+.splash-stat-lbl {
+  font-family: 'DM Mono', monospace; font-size: 9px;
+  letter-spacing: 1.5px; color: rgba(255,255,255,0.3);
+  text-transform: uppercase;
+}
+.splash-enter-btn {
+  display: inline-flex; align-items: center; gap: 12px;
+  padding: 18px 44px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 6px;
+  font-family: 'DM Mono', monospace; font-size: 12px;
+  font-weight: 500; letter-spacing: 3px; color: rgba(255,255,255,0.85);
+  text-transform: uppercase; cursor: none;
+  opacity: 0; animation: splashFadeUp .8s 1.25s forwards;
+  transition: all .3s ease; position: relative; overflow: hidden;
+}
+.splash-enter-btn::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(100,200,255,0.08), rgba(212,168,67,0.06));
+  opacity: 0; transition: opacity .3s;
+}
+.splash-enter-btn:hover { border-color: rgba(100,200,255,0.5); color: #fff; transform: translateY(-2px); box-shadow: 0 8px 40px rgba(100,200,255,0.15); }
+.splash-enter-btn:hover::after { opacity: 1; }
+.splash-arrow { animation: arrowBounce 1.6s ease-in-out infinite; }
+@keyframes arrowBounce { 0%,100%{transform:translateX(0)} 50%{transform:translateX(5px)} }
+
+.splash-corner {
+  position: absolute; width: 36px; height: 36px; opacity: 0;
+  animation: splashFadeUp 1s .2s forwards;
+}
+.splash-corner.tl { top:24px;left:24px; border-top:1px solid rgba(100,200,255,0.3); border-left:1px solid rgba(100,200,255,0.3); }
+.splash-corner.tr { top:24px;right:24px; border-top:1px solid rgba(100,200,255,0.3); border-right:1px solid rgba(100,200,255,0.3); }
+.splash-corner.bl { bottom:24px;left:24px; border-bottom:1px solid rgba(212,168,67,0.3); border-left:1px solid rgba(212,168,67,0.3); }
+.splash-corner.br { bottom:24px;right:24px; border-bottom:1px solid rgba(212,168,67,0.3); border-right:1px solid rgba(212,168,67,0.3); }
+
+@keyframes splashFadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+.splash-exit { animation: splashExit .8s cubic-bezier(.76,0,.24,1) forwards !important; }
+@keyframes splashExit { 0%{opacity:1;transform:scale(1)} 100%{opacity:0;transform:scale(1.05);pointer-events:none} }
+</style>
+<style>
+:root {
+  --bg:      #f0ede8;
+  --bg2:     #e8e4de;
+  --surface: #fafaf8;
+  --ink:     #0f0f0e;
+  --ink2:    #2a2a28;
+  --muted:   #8c8880;
+  --line:    #d8d4ce;
+  --green:   #1a6b45;
+  --red:     #b83030;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'DM Sans',sans-serif;
+  overflow-x:hidden;
+  cursor:none;
+}
+
+/* CUSTOM CURSOR */
+#cursor{
+  position:fixed;width:8px;height:8px;
+  background:var(--ink);border-radius:50%;
+  pointer-events:none;z-index:9999;
+  transform:translate(-50%,-50%);
+  transition:width .2s,height .2s,background .2s;
+  mix-blend-mode:multiply;
+}
+#cursor-ring{
+  position:fixed;width:36px;height:36px;
+  border:1.5px solid rgba(15,15,14,0.25);
+  border-radius:50%;pointer-events:none;z-index:9998;
+  transform:translate(-50%,-50%);
+  transition:all .12s ease;
+}
+body:hover #cursor{width:8px;height:8px;}
+a:hover ~ #cursor,button:hover ~ #cursor{width:14px;height:14px;}
+
+/* NOISE OVERLAY */
+body::after{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:9990;opacity:0.5;
+}
+
+/* NAV */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:500;
+  padding:0 56px;height:56px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(240,237,232,0.75);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(216,212,206,0.6);
+}
+.nav-logo{
+  font-family:'Syne',sans-serif;
+  font-size:16px;font-weight:800;
+  color:var(--ink);letter-spacing:3px;
+  text-transform:uppercase;
+}
+.nav-logo em{font-style:normal;color:var(--muted);font-weight:400;}
+.nav-links{display:flex;gap:36px;align-items:center;}
+.nav-links a{
+  color:var(--muted);font-size:13px;letter-spacing:.5px;
+  text-decoration:none;font-weight:500;transition:color .2s;
+  text-transform:uppercase;
+}
+.nav-links a:hover{color:var(--ink);}
+.nav-lang{display:flex;gap:4px;}
+.lang-btn{
+  background:none;border:1px solid var(--line);border-radius:6px;
+  color:var(--muted);padding:4px 10px;font-size:10px;cursor:none;
+  font-family:'DM Mono',monospace;transition:all .2s;letter-spacing:.5px;
+}
+.lang-btn.active,.lang-btn:hover{border-color:var(--ink);color:var(--ink);}
+
+/* HERO */
+.hero{
+  position:relative;min-height:100vh;
+  display:flex;align-items:center;
+  overflow:hidden;
+}
+.hero-canvas-wrap{
+  position:absolute;inset:0;z-index:0;
+}
+#heroCanvas{display:block;width:100%;height:100%;}
+
+.hero-content{
+  position:relative;z-index:10;
+  padding:100px 56px 60px;
+  max-width:600px;
+}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:10px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:100px;
+  padding:7px 16px 7px 10px;
+  font-size:10px;color:var(--muted);
+  font-family:'DM Mono',monospace;letter-spacing:.8px;
+  margin-bottom:40px;
+  opacity:0;animation:fadeUp .8s .2s forwards;
+}
+.badge-dot{
+  width:20px;height:20px;border-radius:50%;
+  background:var(--green);
+  display:flex;align-items:center;justify-content:center;
+}
+.badge-dot::after{
+  content:'';width:6px;height:6px;border-radius:50%;background:#fff;
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.3);opacity:.6;}}
+
+.hero-title{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(52px,7vw,96px);
+  font-weight:800;
+  line-height:.95;
+  letter-spacing:-3px;
+  margin-bottom:28px;
+  opacity:0;animation:fadeUp .9s .35s forwards;
+}
+.hero-title .line1{display:block;color:var(--ink);}
+.hero-title .line2{
+  display:block;
+  background:linear-gradient(135deg,#8a7a60 0%,#c4a96e 35%,#f0d080 55%,#c4a96e 75%,#8a7a60 100%);
+  background-size:300%;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:goldShimmer 5s ease infinite;
+}
+@keyframes goldShimmer{0%,100%{background-position:0%;}50%{background-position:100%;}}
+
+.hero-sub{
+  font-size:17px;color:var(--muted);line-height:1.9;
+  max-width:420px;margin-bottom:44px;font-weight:400;
+  opacity:0;animation:fadeUp .9s .5s forwards;
+}
+.hero-btns{
+  display:flex;gap:12px;flex-wrap:wrap;
+  opacity:0;animation:fadeUp .9s .65s forwards;
+}
+.btn-primary{
+  padding:16px 36px;background:var(--ink);color:var(--bg);
+  border:none;border-radius:8px;font-size:14px;font-weight:600;
+  font-family:'DM Sans',sans-serif;cursor:none;transition:all .25s;
+  text-decoration:none;display:inline-block;letter-spacing:.5px;
+  text-transform:uppercase;
+}
+.btn-primary:hover{background:var(--ink2);transform:translateY(-2px);box-shadow:0 12px 40px rgba(15,15,14,.15);}
+.btn-secondary{
+  padding:16px 36px;background:transparent;color:var(--ink);
+  border:1px solid var(--line);border-radius:8px;font-size:14px;font-weight:500;
+  font-family:'DM Sans',sans-serif;cursor:none;transition:all .25s;
+  text-decoration:none;display:inline-block;letter-spacing:.5px;text-transform:uppercase;
+}
+.btn-secondary:hover{border-color:var(--ink);background:var(--surface);transform:translateY(-2px);}
+
+/* SCROLL HINT */
+.scroll-hint{
+  position:absolute;bottom:36px;left:56px;z-index:10;
+  display:flex;align-items:center;gap:12px;
+  font-family:'DM Mono',monospace;font-size:9px;
+  color:var(--muted);letter-spacing:2px;text-transform:uppercase;
+  opacity:0;animation:fadeUp .9s 1s forwards;
+}
+.scroll-line{
+  width:40px;height:1px;background:var(--muted);
+  position:relative;overflow:hidden;
+}
+.scroll-line::after{
+  content:'';position:absolute;left:-100%;top:0;width:100%;height:100%;
+  background:var(--ink);animation:scrollAnim 2s ease infinite;
+}
+@keyframes scrollAnim{0%{left:-100%;}100%{left:100%;}}
+
+/* STATS FLOATING */
+.stats-float{
+  position:absolute;
+  bottom:80px;left:56px;
+  z-index:10;
+  display:flex;gap:2px;
+  opacity:0;animation:fadeUp .9s .85s forwards;
+}
+.sf-item{
+  background:rgba(250,250,248,0.85);
+  backdrop-filter:blur(12px);
+  border:1px solid var(--line);
+  padding:16px 20px;
+}
+.sf-item:first-child{border-radius:8px 0 0 8px;}
+.sf-item:last-child{border-radius:0 8px 8px 0;}
+.sf-val{
+  font-family:'Syne',sans-serif;font-size:26px;font-weight:700;
+  color:var(--ink);letter-spacing:-1px;display:block;margin-bottom:2px;
+}
+.sf-val.g{color:var(--green);}
+.sf-lbl{font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;font-family:'DM Mono',monospace;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
+
+/* TICKER */
+.ticker{
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  padding:11px 0;overflow:hidden;background:var(--surface);position:relative;z-index:2;
+}
+.ticker-wrap{display:flex;animation:tick 35s linear infinite;white-space:nowrap;}
+@keyframes tick{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+.tick-item{
+  padding:0 40px;font-family:'DM Mono',monospace;
+  font-size:12px;letter-spacing:1.5px;color:var(--muted);
+}
+.tick-item b{color:var(--ink);font-weight:500;}
+
+/* SECTIONS */
+.section{padding:112px 56px;max-width:1200px;margin:0 auto;}
+.sec-eyebrow{
+  font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2.5px;
+  color:var(--muted);text-transform:uppercase;margin-bottom:14px;
+}
+.sec-title{
+  font-family:'Syne',sans-serif;font-size:clamp(34px,4vw,56px);
+  font-weight:800;letter-spacing:-1px;line-height:1.05;
+  color:var(--ink);margin-bottom:64px;
+}
+.sec-title em{font-style:normal;color:var(--muted);font-weight:400;}
+
+/* FEATURES */
+.feat-layout{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden;}
+.feat-big{grid-column:1/3;background:var(--surface);padding:48px;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;}
+.feat-big-3d{height:280px;border-radius:12px;overflow:hidden;background:var(--bg);}
+.feat-big-3d canvas{width:100%!important;height:100%!important;}
+.feat-big-text{}
+.feat-big-num{font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);letter-spacing:1.5px;margin-bottom:12px;}
+.feat-big-title{font-family:'Syne',sans-serif;font-size:32px;font-weight:700;letter-spacing:-.5px;margin-bottom:14px;color:var(--ink);}
+.feat-big-desc{font-size:16px;color:var(--muted);line-height:1.9;}
+
+.feat-card{background:var(--surface);padding:32px;transition:background .2s;position:relative;overflow:hidden;}
+.feat-card:hover{background:var(--bg);}
+.feat-icon{font-size:22px;margin-bottom:14px;display:block;}
+.feat-num{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:1.5px;margin-bottom:8px;display:block;}
+.feat-title{font-size:16px;font-weight:600;margin-bottom:8px;color:var(--ink);}
+.feat-desc{font-size:14px;color:var(--muted);line-height:1.8;}
+
+/* BACKTEST */
+.bt-layout{display:grid;grid-template-columns:5fr 4fr;gap:72px;align-items:center;}
+.bt-chart-wrap{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:28px;overflow:hidden;}
+.bt-chart-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
+.bt-chart-title{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;}
+.bt-chart-val{font-family:'Syne',sans-serif;font-size:24px;font-weight:700;color:var(--green);letter-spacing:-.5px;}
+.bt-chart-canvas{width:100%;height:200px;}
+.bt-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:16px;}
+.bt-stat{background:var(--surface);padding:20px 16px;}
+.bt-stat-val{font-family:'Syne',sans-serif;font-size:30px;font-weight:700;letter-spacing:-1px;display:block;margin-bottom:4px;color:var(--ink);}
+.bt-stat-val.g{color:var(--green);}
+.bt-stat-lbl{font-size:11px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;font-family:'DM Mono',monospace;}
+.bt-text h3{font-family:'Syne',sans-serif;font-size:28px;font-weight:700;letter-spacing:-.5px;margin-bottom:14px;line-height:1.2;}
+.bt-text p{font-size:15px;color:var(--muted);line-height:1.9;margin-bottom:20px;}
+.quality-pill{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);}
+.q-dot{width:8px;height:8px;border-radius:50%;background:var(--green);}
+
+/* PRICING */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:32px 28px;transition:all .25s;display:flex;flex-direction:column;}
+.plan:hover{border-color:rgba(15,15,14,.3);transform:translateY(-3px);box-shadow:0 20px 60px rgba(15,15,14,.08);}
+.plan.hot{background:var(--ink);border-color:var(--ink);}
+.plan-badge{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;color:rgba(240,237,232,.5);background:rgba(255,255,255,.08);border-radius:4px;padding:3px 10px;display:inline-block;margin-bottom:18px;}
+.plan-name{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:18px;}
+.plan.hot .plan-name{color:rgba(240,237,232,.35);}
+.plan-price{font-family:'Syne',sans-serif;font-size:58px;font-weight:800;letter-spacing:-2px;color:var(--ink);line-height:1;margin-bottom:4px;}
+.plan.hot .plan-price{color:var(--bg);}
+.plan-price sup{font-size:20px;vertical-align:top;margin-top:12px;font-weight:400;letter-spacing:0;}
+.plan-period{font-size:12px;color:var(--muted);margin-bottom:24px;font-family:'DM Mono',monospace;}
+.plan.hot .plan-period{color:rgba(240,237,232,.3);}
+.plan-line{height:1px;background:var(--line);margin-bottom:22px;}
+.plan.hot .plan-line{background:rgba(255,255,255,.08);}
+.plan-feats{list-style:none;margin-bottom:28px;flex:1;}
+.plan-feats li{font-size:14px;color:var(--muted);padding:7px 0;display:flex;align-items:center;gap:9px;}
+.plan.hot .plan-feats li{color:rgba(240,237,232,.55);}
+.plan-feats li::before{content:'';width:4px;height:4px;border-radius:50%;background:currentColor;flex-shrink:0;opacity:.5;}
+.plan-feats li.no{opacity:.3;}
+.plan-cta{display:block;width:100%;padding:14px;text-align:center;border-radius:8px;font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:none;transition:all .2s;text-decoration:none;letter-spacing:.5px;text-transform:uppercase;border:1px solid var(--line);color:var(--ink);background:transparent;}
+.plan-cta:hover{background:var(--ink);color:var(--bg);border-color:var(--ink);}
+.plan.hot .plan-cta{background:var(--bg);color:var(--ink);border:none;}
+.plan.hot .plan-cta:hover{opacity:.9;}
+
+/* FAQ */
+.faq-wrap{max-width:680px;}
+.faq-item{border-bottom:1px solid var(--line);}
+.faq-q{padding:20px 0;cursor:none;font-size:16px;font-weight:500;color:var(--ink);display:flex;justify-content:space-between;align-items:center;gap:16px;transition:color .2s;}
+.faq-q:hover{color:var(--muted);}
+.faq-icon{color:var(--muted);font-size:18px;transition:transform .3s;flex-shrink:0;font-family:'DM Mono',monospace;width:16px;text-align:center;}
+.faq-item.open .faq-icon{transform:rotate(45deg);}
+.faq-ans{max-height:0;overflow:hidden;font-size:15px;color:var(--muted);line-height:1.9;transition:all .3s;}
+.faq-item.open .faq-ans{max-height:200px;padding-bottom:20px;}
+
+/* CTA */
+.cta-sec{
+  background:var(--ink);padding:120px 56px;text-align:center;
+  position:relative;overflow:hidden;
+}
+.cta-bg-canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.4;}
+.cta-inner{position:relative;z-index:2;}
+.cta-eye{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:3px;color:rgba(240,237,232,.25);margin-bottom:20px;text-transform:uppercase;}
+.cta-title{font-family:'Syne',sans-serif;font-size:clamp(44px,6vw,84px);font-weight:800;letter-spacing:-2px;color:var(--bg);line-height:.95;margin-bottom:14px;}
+.cta-title em{font-style:normal;
+  background:linear-gradient(135deg,#8a7a60,#c4a96e,#f0d080,#c4a96e,#8a7a60);
+  background-size:300%;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:goldShimmer 4s ease infinite;
+}
+.cta-sub{font-size:16px;color:rgba(240,237,232,.35);margin-bottom:44px;}
+.contact-pill{display:inline-flex;align-items:center;gap:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:14px 22px;font-family:'DM Mono',monospace;font-size:17px;color:var(--bg);cursor:none;margin-bottom:32px;transition:background .2s;}
+.contact-pill:hover{background:rgba(255,255,255,.1);}
+.contact-pill-copy{font-size:12px;color:rgba(240,237,232,.3);letter-spacing:.5px;}
+.cta-btns{display:flex;gap:12px;justify-content:center;}
+.tg-btn{padding:16px 34px;border-radius:8px;font-size:14px;font-weight:600;font-family:'DM Sans',sans-serif;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:all .2s;cursor:none;letter-spacing:.5px;text-transform:uppercase;}
+.tg-btn.tg{background:#229ED9;color:#fff;}
+.tg-btn.tg:hover{background:#1a8fc4;transform:translateY(-2px);}
+.tg-btn.wa{background:#25D366;color:#fff;}
+.tg-btn.wa:hover{background:#1db854;transform:translateY(-2px);}
+
+/* FOOTER */
+footer{background:var(--ink);border-top:1px solid rgba(255,255,255,.05);padding:28px 56px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;}
+.footer-logo{font-family:'Syne',sans-serif;font-size:12px;font-weight:800;color:rgba(240,237,232,.25);letter-spacing:3px;}
+.footer-links{display:flex;gap:24px;}
+.footer-links a{color:rgba(240,237,232,.2);font-size:11px;text-decoration:none;transition:color .2s;}
+.footer-links a:hover{color:rgba(240,237,232,.6);}
+footer p{font-size:10px;color:rgba(240,237,232,.15);}
+
+/* REVEAL */
+.reveal{opacity:0;transform:translateY(28px);transition:all .7s cubic-bezier(.16,1,.3,1);}
+.reveal.visible{opacity:1;transform:translateY(0);}
+
+/* SECTION BG ALT */
+.bg-alt{background:var(--surface);}
+
+/* BACKTEST SECTION */
+.bt-section{background:var(--ink);padding:112px 56px;position:relative;overflow:hidden;}
+.bt-section::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.06'/%3E%3C/svg%3E");pointer-events:none;opacity:0.6;}
+.bt-inner{max-width:1200px;margin:0 auto;position:relative;z-index:2;}
+.bt-eyebrow{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2.5px;color:rgba(212,168,67,0.6);text-transform:uppercase;margin-bottom:14px;}
+.bt-title{font-family:'Syne',sans-serif;font-size:clamp(34px,4vw,56px);font-weight:800;letter-spacing:-1px;line-height:1.05;color:var(--bg);margin-bottom:64px;}
+.bt-title em{font-style:normal;background:linear-gradient(135deg,#8a7a60,#c4a96e,#f0d080,#c4a96e,#8a7a60);background-size:300%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:goldShimmer 5s ease infinite;}
+
+/* Quality badge */
+.bt-quality-badge{
+  display:inline-flex;align-items:center;gap:14px;
+  background:rgba(212,168,67,0.08);
+  border:1px solid rgba(212,168,67,0.25);
+  border-radius:100px;padding:10px 22px 10px 14px;
+  margin-bottom:56px;
+}
+.bt-quality-dot{
+  width:28px;height:28px;border-radius:50%;
+  background:linear-gradient(135deg,#c4a96e,#f0d080);
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;color:#000;
+  font-family:'Syne',sans-serif;letter-spacing:-0.5px;
+}
+.bt-quality-text{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:2px;color:rgba(212,168,67,0.85);text-transform:uppercase;}
+.bt-quality-val{font-family:'Syne',sans-serif;font-size:15px;font-weight:800;color:#f0d080;letter-spacing:-0.5px;}
+
+/* Main stats grid */
+.bt-layout{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.07);border-radius:20px;overflow:hidden;margin-bottom:1px;}
+.bt-card{background:rgba(255,255,255,0.025);padding:40px 36px;transition:background .25s;position:relative;overflow:hidden;}
+.bt-card:hover{background:rgba(255,255,255,0.045);}
+.bt-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(212,168,67,0.0),transparent);transition:background .3s;}
+.bt-card:hover::after{background:linear-gradient(90deg,transparent,rgba(212,168,67,0.3),transparent);}
+.bt-card-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;color:rgba(240,237,232,0.3);text-transform:uppercase;margin-bottom:14px;display:block;}
+.bt-card-val{font-family:'Syne',sans-serif;font-size:clamp(38px,4.5vw,64px);font-weight:800;letter-spacing:-2px;line-height:1;display:block;margin-bottom:8px;}
+.bt-card-val.gold{background:linear-gradient(135deg,#c4a96e 0%,#f0d080 45%,#c4a96e 75%,#fff8e0 100%);background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:goldShimmerS 4s ease infinite;}
+.bt-card-val.green{color:#4ade80;}
+.bt-card-val.blue{color:#7dd3f8;}
+.bt-card-sub{font-size:13px;color:rgba(240,237,232,0.35);font-family:'DM Mono',monospace;letter-spacing:.5px;}
+
+/* Win rate special card */
+.bt-win-card{background:rgba(255,255,255,0.025);padding:40px 36px;border-radius:0;position:relative;overflow:hidden;transition:background .25s;}
+.bt-win-card:hover{background:rgba(255,255,255,0.045);}
+.bt-win-inner{display:flex;align-items:center;gap:36px;}
+.bt-win-ring{position:relative;width:120px;height:120px;flex-shrink:0;}
+.bt-win-ring svg{width:120px;height:120px;transform:rotate(-90deg);}
+.bt-win-ring-bg{fill:none;stroke:rgba(255,255,255,0.07);stroke-width:6;}
+.bt-win-ring-fill{fill:none;stroke:url(#winGrad);stroke-width:6;stroke-linecap:round;stroke-dasharray:339.3;stroke-dashoffset:30.5;transition:stroke-dashoffset 2s ease;}
+.bt-win-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.bt-win-pct{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;letter-spacing:-1px;background:linear-gradient(135deg,#c4a96e,#f0d080);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;}
+.bt-win-pct-sub{font-family:'DM Mono',monospace;font-size:8px;letter-spacing:1px;color:rgba(240,237,232,0.3);text-transform:uppercase;}
+.bt-win-text{}
+.bt-win-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;color:rgba(240,237,232,0.3);text-transform:uppercase;margin-bottom:8px;display:block;}
+.bt-win-val{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;letter-spacing:-1.5px;color:#4ade80;display:block;margin-bottom:6px;}
+.bt-win-desc{font-size:13px;color:rgba(240,237,232,0.3);font-family:'DM Mono',monospace;letter-spacing:.3px;line-height:1.6;}
+
+/* Bottom bar: period bar */
+.bt-bottom{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.07);border-top:none;border-radius:0 0 20px 20px;overflow:hidden;}
+.bt-bottom-card{background:rgba(255,255,255,0.02);padding:24px 36px;display:flex;align-items:center;justify-content:space-between;}
+.bt-bottom-left{display:flex;align-items:center;gap:16px;}
+.bt-bottom-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;animation:pulse 2s infinite;}
+.bt-bottom-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:2px;color:rgba(240,237,232,0.3);text-transform:uppercase;}
+.bt-bottom-val{font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:var(--bg);letter-spacing:-.5px;}
+.bt-period-bar{flex:1;height:3px;background:rgba(255,255,255,0.05);border-radius:2px;overflow:hidden;margin:0 24px;}
+.bt-period-fill{height:100%;background:linear-gradient(90deg,#4ade80,#c4a96e);border-radius:2px;width:43%;animation:growBar 1.5s .5s ease both;}
+@keyframes growBar{from{width:0}to{width:43%}}
+
+/* Monthly avg special */
+.bt-monthly{display:flex;align-items:center;gap:12px;}
+.bt-monthly-arrow{font-size:18px;color:#4ade80;}
+
+@media(max-width:900px){
+  .bt-section{padding:72px 24px;}
+  .bt-layout{grid-template-columns:1fr;}
+  .bt-bottom{grid-template-columns:1fr;}
+  .bt-win-inner{flex-direction:column;align-items:flex-start;}
+}
+
+@media(max-width:900px){
+  .hero-content{padding:80px 24px 48px;max-width:100%;}
+  .stats-float{left:24px;}
+  .scroll-hint{left:24px;}
+  nav{padding:0 24px;}
+  .nav-links{display:none;}
+  .section{padding:72px 24px;}
+  .feat-layout{grid-template-columns:1fr;}
+  .feat-big{grid-column:1;grid-template-columns:1fr;}
+  .feat-big-3d{height:220px;}
+  .bt-layout{grid-template-columns:1fr;}
+  .plans{grid-template-columns:1fr;}
+  .cta-sec{padding:80px 24px;}
+  footer{padding:24px;flex-direction:column;align-items:flex-start;}
+}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- SPLASH SCREEN -->
+<div id="splash">
+  <canvas id="splash-canvas"></canvas>
+  <div class="splash-corner tl"></div>
+  <div class="splash-corner tr"></div>
+  <div class="splash-corner bl"></div>
+  <div class="splash-corner br"></div>
+  <div class="splash-inner">
+    <!-- LEFT: 3D Earth canvas rendered here via Three.js -->
+    <div class="splash-left" id="splash-earth-wrap"></div>
+    <!-- RIGHT: Text -->
+    <div class="splash-right">
+      <div class="splash-eyebrow">XAUUSD · MT5 Expert Advisor</div>
+      <div class="splash-logo">
+        APEX<span>SPIKE</span>
+      </div>
+      <div class="splash-subtitle">ربات معاملاتی طلا</div>
+      <div class="splash-divider"></div>
+      <div class="splash-stats">
+        
+        
+        
+      </div>
+      <button class="splash-enter-btn" onclick="enterSite()">
+        ورود به سایت <span class="splash-arrow">→</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">APEX<em>SPIKE</em></div>
+  <div class="nav-links">
+    <a href="#features" class="fa-t">ویژگی‌ها</a>
+    <a href="#pricing" class="fa-t">قیمت‌ها</a>
+    <a href="#contact" class="fa-t">تماس</a>
+    <a href="#features" class="en-t" style="display:none">Features</a>
+    <a href="#pricing" class="en-t" style="display:none">Pricing</a>
+    <a href="#contact" class="en-t" style="display:none">Contact</a>
+  </div>
+  <div class="nav-lang">
+    <button class="lang-btn active" onclick="setLang('fa',event)">FA</button>
+    <button class="lang-btn" onclick="setLang('en',event)">EN</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-canvas-wrap">
+    <canvas id="heroCanvas"></canvas>
+  </div>
+  <div class="hero-content">
+    <div class="hero-badge">
+      <div class="badge-dot"></div>
+      <span class="fa-t">XAUUSD · MT5 · در حال اجرا</span>
+      <span class="en-t" style="display:none">XAUUSD · MT5 · Live</span>
+    </div>
+    <h1 class="hero-title">
+      <span class="line1 fa-t">ربات طلا</span>
+      <span class="line1 en-t" style="display:none">Gold Robot</span>
+      <span class="line2">APEX SPIKE</span>
+    </h1>
+    <p class="hero-sub fa-t">استراتژی ترند فالور اختصاصی برای XAUUSD — استراتژی ترند فالور اختصاصی برای XAUUSD</p>
+    <p class="hero-sub en-t" style="display:none">Dedicated trend-following strategy for XAUUSD — Dedicated trend-following strategy for XAUUSD</p>
+    <div class="hero-btns">
+      <a href="#pricing" class="btn-primary fa-t">شروع کن</a>
+      <a href="#pricing" class="btn-primary en-t" style="display:none">Get Started</a>
+      
+    </div>
+  </div>
+  <div class="scroll-hint">
+    <div class="scroll-line"></div>
+    <span class="fa-t">اسکرول</span>
+    <span class="en-t" style="display:none">Scroll</span>
+  </div>
+</section>
+
+</div>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section">
+    <div class="sec-eyebrow fa-t">ویژگی‌ها</div>
+    <div class="sec-eyebrow en-t" style="display:none">FEATURES</div>
+    <h2 class="sec-title reveal fa-t">چرا <em>APEX SPIKE</em>؟</h2>
+    <h2 class="sec-title reveal en-t" style="display:none">Why <em>APEX SPIKE</em>?</h2>
+
+    <div class="feat-layout">
+      <div class="feat-big reveal">
+        <div class="feat-big-3d">
+          <canvas id="featCanvas"></canvas>
+        </div>
+        <div class="feat-big-text">
+          <div class="feat-big-num">01</div>
+          <div class="feat-big-title fa-t">استراتژی ترند فالور هوشمند</div>
+          <div class="feat-big-title en-t" style="display:none">Smart Trend Following</div>
+          <div class="feat-big-desc fa-t">تشخیص هوشمند روند قیمت طلا با ترکیب اندیکاتورهای اختصاصی برای ورود در بهترین نقاط بازار. الگوریتم به‌صورت لحظه‌ای بازار را تحلیل می‌کند.</div>
+          <div class="feat-big-desc en-t" style="display:none">Smart detection of gold price trends using proprietary indicators for optimal market entries. Algorithm analyzes the market in real-time.</div>
+        </div>
+      </div>
+      <div class="feat-card reveal">
+        <span class="feat-num">02</span>
+        <span class="feat-icon">🛡️</span>
+        <div class="feat-title fa-t">مدیریت ریسک پیشرفته</div>
+        <div class="feat-title en-t" style="display:none">Advanced Risk Management</div>
+        <div class="feat-desc fa-t">محاسبه خودکار لات بر اساس درصد ریسک — سرمایه‌ات همیشه محافظت می‌شود</div>
+        <div class="feat-desc en-t" style="display:none">Automatic lot sizing based on risk percentage — your capital is always protected</div>
+      </div>
+      <div class="feat-card reveal">
+        <span class="feat-num">03</span>
+        <span class="feat-icon">🎯</span>
+        <div class="feat-title fa-t">تریلینگ داینامیک</div>
+        <div class="feat-title en-t" style="display:none">Dynamic Trailing</div>
+        <div class="feat-desc fa-t">سود را قفل می‌کند و معامله را تا بیشترین حد ممکن باز نگه می‌دارد</div>
+        <div class="feat-desc en-t" style="display:none">Locks profits and keeps trades open as long as possible</div>
+      </div>
+      <div class="feat-card reveal">
+        <span class="feat-num">04</span>
+        <span class="feat-icon">📰</span>
+        <div class="feat-title fa-t">فیلتر خبر اقتصادی</div>
+        <div class="feat-title en-t" style="display:none">News Filter</div>
+        <div class="feat-desc fa-t">۳۰ دقیقه قبل و بعد از اخبار مهم متوقف می‌شود</div>
+        <div class="feat-desc en-t" style="display:none">Stops 30 minutes before and after major news events</div>
+      </div>
+      <div class="feat-card reveal">
+        <span class="feat-num">05</span>
+        <span class="feat-icon">⏰</span>
+        <div class="feat-title fa-t">فیلتر سشن معاملاتی</div>
+        <div class="feat-title en-t" style="display:none">Session Filter</div>
+        <div class="feat-desc fa-t">فقط در ساعات دلخواهت معامله می‌گیرد — لندن، نیویورک یا هر سشن دیگری</div>
+        <div class="feat-desc en-t" style="display:none">Trades only during your chosen hours — London, New York or any session</div>
+      </div>
+      <div class="feat-card reveal">
+        <span class="feat-num">06</span>
+        <span class="feat-icon">🔐</span>
+        <div class="feat-title fa-t">لایسنس اختصاصی</div>
+        <div class="feat-title en-t" style="display:none">Dedicated License</div>
+        <div class="feat-desc fa-t">لایسنس اختصاصی برای هر اکانت — روی هر بروکر و پراپ فرم</div>
+        <div class="feat-desc en-t" style="display:none">Dedicated license per account — any broker and prop firm</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- BACKTEST RESULTS -->
+<section id="backtest" class="bt-section">
+  <div class="bt-inner">
+    <div class="bt-eyebrow fa-t reveal">نتایج بکتست</div>
+    <div class="bt-eyebrow en-t reveal" style="display:none">BACKTEST RESULTS</div>
+    <h2 class="bt-title reveal fa-t">اعداد <em>واقعی</em> حرف می‌زنند</h2>
+    <h2 class="bt-title reveal en-t" style="display:none">Real <em>Numbers</em> Speak</h2>
+
+    <!-- History Quality Badge -->
+    <div class="bt-quality-badge reveal">
+      <div class="bt-quality-dot">✓</div>
+      <span class="bt-quality-text fa-t">کیفیت هیستوری بکتست&nbsp;</span>
+      <span class="bt-quality-text en-t" style="display:none">History Quality&nbsp;</span>
+      <span class="bt-quality-val">99%</span>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="bt-layout reveal">
+
+      <!-- Profitability -->
+      <div class="bt-card">
+        <span class="bt-card-label fa-t">سوددهی کل · ۲۰۲۴ تا امروز</span>
+        <span class="bt-card-label en-t" style="display:none">Total Profit · 2024 to Now</span>
+        <span class="bt-card-val gold">+۳۸۴٪</span>
+        <span class="bt-card-sub fa-t">از ژانویه ۲۰۲۴ تا ژوئن ۲۰۲۶</span>
+        <span class="bt-card-sub en-t" style="display:none">Jan 2024 – Jun 2026</span>
+      </div>
+
+      <!-- Monthly avg -->
+      <div class="bt-card">
+        <span class="bt-card-label fa-t">میانگین سود ماهانه</span>
+        <span class="bt-card-label en-t" style="display:none">Avg Monthly Return</span>
+        <span class="bt-card-val green">+۱۶٪</span>
+        <div class="bt-monthly">
+          <span class="bt-monthly-arrow">↗</span>
+          <span class="bt-card-sub fa-t">به ازای هر ماه در بازه بکتست</span>
+          <span class="bt-card-sub en-t" style="display:none">Per month across backtest period</span>
+        </div>
+      </div>
+
+      <!-- Win rate ring -->
+      <div class="bt-card">
+        <span class="bt-card-label fa-t">وین ریت معاملاتی</span>
+        <span class="bt-card-label en-t" style="display:none">Trade Win Rate</span>
+        <div class="bt-win-inner">
+          <div class="bt-win-ring">
+            <svg viewBox="0 0 120 120">
+              <defs>
+                <linearGradient id="winGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#c4a96e"/>
+                  <stop offset="50%" stop-color="#f0d080"/>
+                  <stop offset="100%" stop-color="#4ade80"/>
+                </linearGradient>
+              </defs>
+              <circle class="bt-win-ring-bg" cx="60" cy="60" r="54"/>
+              <circle class="bt-win-ring-fill" cx="60" cy="60" r="54"/>
+            </svg>
+            <div class="bt-win-center">
+              <span class="bt-win-pct">۹۱٪</span>
+              <span class="bt-win-pct-sub">WIN</span>
+            </div>
+          </div>
+          <div class="bt-win-text">
+            <span class="bt-win-val">۹۱٪</span>
+            <span class="bt-card-sub fa-t">از هر ۱۰۰ معامله<br>۹۱ تا برنده</span>
+            <span class="bt-card-sub en-t" style="display:none">91 out of 100<br>trades win</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom Bar -->
+    <div class="bt-bottom reveal">
+      <div class="bt-bottom-card">
+        <div class="bt-bottom-left">
+          <div class="bt-bottom-dot"></div>
+          <div>
+            <div class="bt-bottom-label fa-t">دوره بکتست</div>
+            <div class="bt-bottom-label en-t" style="display:none">Backtest Period</div>
+            <div class="bt-bottom-val fa-t">ژانویه ۲۰۲۴ — ژوئن ۲۰۲۶</div>
+            <div class="bt-bottom-val en-t" style="display:none">Jan 2024 — Jun 2026</div>
+          </div>
+        </div>
+        <div class="bt-period-bar"><div class="bt-period-fill"></div></div>
+      </div>
+      <div class="bt-bottom-card">
+        <div class="bt-bottom-left">
+          <div>
+            <div class="bt-bottom-label fa-t">کیفیت داده‌های تاریخی</div>
+            <div class="bt-bottom-label en-t" style="display:none">History Data Quality</div>
+            <div class="bt-bottom-val" style="color:#f0d080">Every Tick · 99%</div>
+          </div>
+        </div>
+        <span style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1.5px;color:rgba(240,237,232,0.2);text-transform:uppercase;" class="fa-t">MT5 Tester</span>
+        <span style="font-family:'DM Mono',monospace;font-size:11px;letter-spacing:1.5px;color:rgba(240,237,232,0.2);text-transform:uppercase;" class="en-t" style="display:none">MT5 Tester</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="section">
+    <div class="sec-eyebrow fa-t">قیمت‌گذاری</div>
+    <div class="sec-eyebrow en-t" style="display:none">PRICING</div>
+    <h2 class="sec-title reveal fa-t">پلن <em>خودت</em> را انتخاب کن</h2>
+    <h2 class="sec-title reveal en-t" style="display:none">Choose Your <em>Plan</em></h2>
+    <div class="plans">
+      <div class="plan reveal">
+        <div class="plan-name fa-t">یک ماهه</div>
+        <div class="plan-name en-t" style="display:none">1 MONTH</div>
+        <div class="plan-price"><sup>$</sup>69</div>
+        <div class="plan-period fa-t">یک ماه دسترسی کامل</div>
+        <div class="plan-period en-t" style="display:none">One month full access</div>
+        <div class="plan-line"></div>
+        <ul class="plan-feats">
+          <li class="fa-t">دانلود فایل ربات</li><li class="en-t" style="display:none">Robot file download</li>
+          <li class="fa-t">لایسنس یک اکانت</li><li class="en-t" style="display:none">Single account license</li>
+          <li class="fa-t">پشتیبانی تلگرام</li><li class="en-t" style="display:none">Telegram support</li>
+          <li class="no fa-t">آپدیت رایگان</li><li class="no en-t" style="display:none">Free updates</li>
+        </ul>
+        <a href="#contact" class="plan-cta fa-t">خرید کن</a>
+        <a href="#contact" class="plan-cta en-t" style="display:none">Buy Now</a>
+      </div>
+      <div class="plan hot reveal">
+        <div class="plan-badge fa-t">پرفروش‌ترین</div>
+        <div class="plan-badge en-t" style="display:none">BEST SELLER</div>
+        <div class="plan-name fa-t">سه ماهه</div>
+        <div class="plan-name en-t" style="display:none">3 MONTHS</div>
+        <div class="plan-price"><sup>$</sup>199</div>
+        <div class="plan-period fa-t">سه ماه دسترسی کامل</div>
+        <div class="plan-period en-t" style="display:none">Three months full access</div>
+        <div class="plan-line"></div>
+        <ul class="plan-feats">
+          <li class="fa-t">دانلود فایل ربات</li><li class="en-t" style="display:none">Robot file download</li>
+          <li class="fa-t">لایسنس یک اکانت</li><li class="en-t" style="display:none">Single account license</li>
+          <li class="fa-t">پشتیبانی تلگرام</li><li class="en-t" style="display:none">Telegram support</li>
+          <li class="fa-t">آپدیت رایگان</li><li class="en-t" style="display:none">Free updates</li>
+        </ul>
+        <a href="#contact" class="plan-cta fa-t">خرید کن</a>
+        <a href="#contact" class="plan-cta en-t" style="display:none">Buy Now</a>
+      </div>
+      <div class="plan reveal">
+        <div class="plan-name fa-t">لایفتایم</div>
+        <div class="plan-name en-t" style="display:none">LIFETIME</div>
+        <div class="plan-price"><sup>$</sup>399</div>
+        <div class="plan-period fa-t">دسترسی دائمی</div>
+        <div class="plan-period en-t" style="display:none">Lifetime access</div>
+        <div class="plan-line"></div>
+        <ul class="plan-feats">
+          <li class="fa-t">دانلود فایل ربات</li><li class="en-t" style="display:none">Robot file download</li>
+          <li class="fa-t">لایسنس یک اکانت</li><li class="en-t" style="display:none">Single account license</li>
+          <li class="fa-t">پشتیبانی VIP</li><li class="en-t" style="display:none">VIP support</li>
+          <li class="fa-t">تمام آپدیت‌های آینده</li><li class="en-t" style="display:none">All future updates</li>
+        </ul>
+        <a href="#contact" class="plan-cta fa-t">خرید کن</a>
+        <a href="#contact" class="plan-cta en-t" style="display:none">Buy Now</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="bg-alt">
+  <div class="section">
+    <div class="sec-eyebrow fa-t">سوالات متداول</div>
+    <div class="sec-eyebrow en-t" style="display:none">FAQ</div>
+    <h2 class="sec-title reveal fa-t">سوال <em>داری؟</em></h2>
+    <h2 class="sec-title reveal en-t" style="display:none">Got <em>Questions?</em></h2>
+    <div class="faq-wrap">
+      <div class="faq-item reveal" onclick="toggleFaq(this)">
+        <div class="faq-q"><span class="fa-t">روی کدام جفت‌ارزها کار می‌کند؟</span><span class="en-t" style="display:none">Which pairs does it work on?</span><span class="faq-icon">+</span></div>
+        <div class="faq-ans fa-t">APEX SPIKE برای طلا (XAUUSD) بهینه شده و بهترین نتایج را روی این سمبل دارد.</div>
+        <div class="faq-ans en-t" style="display:none">Optimized for Gold (XAUUSD) — best results on this symbol.</div>
+      </div>
+      <div class="faq-item reveal" onclick="toggleFaq(this)">
+        <div class="faq-q"><span class="fa-t">آیا نتایج بکتست تضمین می‌شود؟</span><span class="en-t" style="display:none">Are backtest results guaranteed?</span><span class="faq-icon">+</span></div>
+        <div class="faq-ans fa-t">نتایج بکتست بر اساس داده‌های گذشته است. معامله‌گری همیشه با ریسک همراه است.</div>
+        <div class="faq-ans en-t" style="display:none">Based on historical data. Trading always carries risk.</div>
+      </div>
+      <div class="faq-item reveal" onclick="toggleFaq(this)">
+        <div class="faq-q"><span class="fa-t">حداقل بالانس مورد نیاز؟</span><span class="en-t" style="display:none">Minimum balance required?</span><span class="faq-icon">+</span></div>
+        <div class="faq-ans fa-t">حداقل ۵۰۰ دلار توصیه می‌شود. با حساب‌های کوچک‌تر هم می‌توان از لات ثابت استفاده کرد.</div>
+        <div class="faq-ans en-t" style="display:none">Minimum $500 recommended. Smaller accounts can use fixed lot size.</div>
+      </div>
+      <div class="faq-item reveal" onclick="toggleFaq(this)">
+        <div class="faq-q"><span class="fa-t">بعد از خرید چطور لایسنس می‌گیرم؟</span><span class="en-t" style="display:none">How do I get my license?</span><span class="faq-icon">+</span></div>
+        <div class="faq-ans fa-t">بعد از پرداخت، شماره اکانت MT5 خودت را ارسال کن. ظرف چند دقیقه لایسنس اختصاصی برایت ارسال می‌شود.</div>
+        <div class="faq-ans en-t" style="display:none">After payment, send your MT5 account number. License key sent within minutes.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-sec" id="contact">
+  <canvas class="cta-bg-canvas" id="ctaCanvas"></canvas>
+  <div class="cta-inner">
+    <div class="cta-eye fa-t">تماس با ما</div>
+    <div class="cta-eye en-t" style="display:none">CONTACT US</div>
+    <h2 class="cta-title reveal fa-t">آماده‌ای<br><em>شروع کنی؟</em></h2>
+    <h2 class="cta-title reveal en-t" style="display:none">Ready to<br><em>Start?</em></h2>
+    <p class="cta-sub reveal fa-t">همین الان با ما تماس بگیر</p>
+    <p class="cta-sub reveal en-t" style="display:none">Contact us now and get the robot</p>
+    <div class="reveal" style="margin-bottom:32px">
+      <div class="contact-pill" onclick="copyId(this)">
+        <span>@Ham8082</span>
+        <span class="contact-pill-copy fa-t">کپی آیدی</span>
+        <span class="contact-pill-copy en-t" style="display:none">Copy ID</span>
+      </div>
+    </div>
+    <div class="cta-btns reveal">
+      <a href="https://t.me/Ham8082" class="tg-btn tg" target="_blank">✈️ <span class="fa-t">تلگرام</span><span class="en-t" style="display:none">Telegram</span></a>
+      <a href="https://wa.me/YOUR_NUMBER" class="tg-btn wa" target="_blank">💬 <span class="fa-t">واتساپ</span><span class="en-t" style="display:none">WhatsApp</span></a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span class="footer-logo">APEX SPIKE</span>
+  <div class="footer-links">
+    <a href="#features" class="fa-t">ویژگی‌ها</a><a href="#backtest" class="fa-t">بکتست</a><a href="#pricing" class="fa-t">قیمت‌ها</a><a href="#contact" class="fa-t">تماس</a>
+    <a href="#features" class="en-t" style="display:none">Features</a><a href="#backtest" class="en-t" style="display:none">Backtest</a><a href="#pricing" class="en-t" style="display:none">Pricing</a><a href="#contact" class="en-t" style="display:none">Contact</a>
+  </div>
+  <p class="fa-t">⚠️ معامله‌گری با ریسک همراه است.</p>
+  <p class="en-t" style="display:none">⚠️ Trading involves risk.</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============================
+// CURSOR
+// ============================
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{
+  mx=e.clientX;my=e.clientY;
+  cur.style.left=mx+'px';cur.style.top=my+'px';
+});
+(function animCursor(){
+  rx+=(mx-rx)*.12; ry+=(my-ry)*.12;
+  ring.style.left=rx+'px'; ring.style.top=ry+'px';
+  requestAnimationFrame(animCursor);
+})();
+document.querySelectorAll('a,button').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{cur.style.width='20px';cur.style.height='20px';ring.style.width='0';ring.style.height='0';});
+  el.addEventListener('mouseleave',()=>{cur.style.width='8px';cur.style.height='8px';ring.style.width='36px';ring.style.height='36px';});
+});
+
+// ============================
+// HERO 3D — NEURAL GRID
+// ============================
+(function(){
+  const canvas = document.getElementById('heroCanvas');
+  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  const scene = new THREE.Scene();
+  let W = canvas.parentElement.offsetWidth, H = canvas.parentElement.offsetHeight;
+  renderer.setSize(W, H);
+  const camera = new THREE.PerspectiveCamera(50, W/H, 0.1, 200);
+  camera.position.set(0, 2, 10); camera.lookAt(0,0,0);
+
+  const NODE_COUNT = 80;
+  const nodePositions = [];
+  for(let i=0;i<NODE_COUNT;i++) nodePositions.push(new THREE.Vector3((Math.random()-.5)*18,(Math.random()-.5)*10,(Math.random()-.5)*8-2));
+
+  const nodeMeshes = [], nodeVelocities = [];
+  nodePositions.forEach(pos=>{
+    const isGold=Math.random()<0.18;
+    const size=isGold?0.1+Math.random()*0.08:0.04+Math.random()*0.05;
+    const mat=new THREE.MeshBasicMaterial({color:isGold?0xd4a843:(Math.random()<0.5?0x4ab3f4:0x88d4ff),transparent:true,opacity:isGold?0.95:0.7+Math.random()*0.3});
+    const mesh=new THREE.Mesh(new THREE.SphereGeometry(size,8,8),mat);
+    mesh.position.copy(pos); scene.add(mesh);
+    nodeMeshes.push({mesh,isGold});
+    nodeVelocities.push(new THREE.Vector3((Math.random()-.5)*.008,(Math.random()-.5)*.006,(Math.random()-.5)*.004));
+  });
+
+  const MAX_DIST=4.5;
+  const edgeLines=[], edgeGroup=new THREE.Group();
+  scene.add(edgeGroup);
+
+  function buildEdges(){
+    edgeGroup.clear(); edgeLines.length=0;
+    for(let i=0;i<NODE_COUNT;i++) for(let j=i+1;j<NODE_COUNT;j++){
+      const d=nodePositions[i].distanceTo(nodePositions[j]);
+      if(d<MAX_DIST){
+        const op=(1-d/MAX_DIST)*0.55, ig=nodeMeshes[i].isGold||nodeMeshes[j].isGold;
+        const geo=new THREE.BufferGeometry().setFromPoints([nodePositions[i].clone(),nodePositions[j].clone()]);
+        const mat=new THREE.LineBasicMaterial({color:ig?0xd4a843:0x4ab3f4,transparent:true,opacity:op});
+        const line=new THREE.Line(geo,mat); edgeGroup.add(line);
+        edgeLines.push({line,i,j,mat});
+      }
+    }
+  }
+  buildEdges();
+
+  const pulses=[];
+  function spawnPulse(){ if(edgeLines.length) pulses.push({edgeIdx:Math.floor(Math.random()*edgeLines.length),progress:0,speed:0.015+Math.random()*0.02}); }
+  setInterval(spawnPulse,180);
+
+  const pulseDotGeo=new THREE.SphereGeometry(0.07,6,6), pulseDotPool=[];
+  for(let i=0;i<40;i++){const m=new THREE.Mesh(pulseDotGeo,new THREE.MeshBasicMaterial({color:0xd4a843,transparent:true,opacity:0})); scene.add(m); pulseDotPool.push(m);}
+
+  const bgGeo=new THREE.BufferGeometry(), bgN=600, bgPos=new Float32Array(bgN*3);
+  for(let i=0;i<bgN;i++){bgPos[i*3]=(Math.random()-.5)*40;bgPos[i*3+1]=(Math.random()-.5)*20;bgPos[i*3+2]=(Math.random()-.5)*20-8;}
+  bgGeo.setAttribute('position',new THREE.BufferAttribute(bgPos,3));
+  scene.add(new THREE.Points(bgGeo,new THREE.PointsMaterial({color:0x4ab3f4,size:.04,transparent:true,opacity:.3,sizeAttenuation:true})));
+
+  let mouseX=0,mouseY=0;
+  document.addEventListener('mousemove',e=>{mouseX=(e.clientX/window.innerWidth-.5)*2;mouseY=(e.clientY/window.innerHeight-.5)*2;});
+  window.addEventListener('resize',()=>{W=canvas.parentElement.offsetWidth;H=canvas.parentElement.offsetHeight;camera.aspect=W/H;camera.updateProjectionMatrix();renderer.setSize(W,H);});
+
+  let rebuildTimer=0,t=0;
+  function animate(){
+    requestAnimationFrame(animate); t+=.007; rebuildTimer++;
+    nodePositions.forEach((pos,i)=>{
+      pos.add(nodeVelocities[i]);
+      if(Math.abs(pos.x)>9) nodeVelocities[i].x*=-1;
+      if(Math.abs(pos.y)>5) nodeVelocities[i].y*=-1;
+      if(pos.z>2||pos.z<-6) nodeVelocities[i].z*=-1;
+      nodeMeshes[i].mesh.position.copy(pos);
+    });
+    if(rebuildTimer%8===0) buildEdges();
+    edgeLines.forEach(({line,i,j,mat})=>{
+      const pa=line.geometry.attributes.position;
+      pa.setXYZ(0,nodePositions[i].x,nodePositions[i].y,nodePositions[i].z);
+      pa.setXYZ(1,nodePositions[j].x,nodePositions[j].y,nodePositions[j].z);
+      pa.needsUpdate=true;
+      mat.opacity=(1-nodePositions[i].distanceTo(nodePositions[j])/MAX_DIST)*0.55;
+    });
+    pulses.forEach((p,pi)=>{
+      p.progress+=p.speed;
+      const dot=pulseDotPool[pi%pulseDotPool.length], edge=edgeLines[p.edgeIdx];
+      if(edge&&p.progress<=1){dot.position.lerpVectors(nodePositions[edge.i],nodePositions[edge.j],p.progress);dot.material.color.setHex((nodeMeshes[edge.i].isGold||nodeMeshes[edge.j].isGold)?0xf0d080:0x88d4ff);dot.material.opacity=0.9;}
+      else dot.material.opacity=0;
+    });
+    for(let i=pulses.length-1;i>=0;i--) if(pulses[i].progress>1) pulses.splice(i,1);
+    camera.position.x+=(mouseX*1.5-camera.position.x)*.03;
+    camera.position.y+=(-mouseY*1.0+2-camera.position.y)*.03;
+    camera.lookAt(0,0,0);
+    renderer.render(scene,camera);
+  }
+  animate();
+})();
+
+// ============================
+// FEATURE 3D — NEURAL NETWORK
+// ============================
+(function(){
+  const canvas = document.getElementById('featCanvas');
+  if(!canvas) return;
+  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  const scene = new THREE.Scene();
+  function resize(){const W=canvas.parentElement.offsetWidth,H=canvas.parentElement.offsetHeight;renderer.setSize(W,H);camera.aspect=W/H;camera.updateProjectionMatrix();}
+  const camera = new THREE.PerspectiveCamera(55,1,.1,100);
+  camera.position.set(0,0,7); resize();
+
+  const layers=[4,6,6,4], layerSpacing=2.2, allNodes=[];
+  layers.forEach((count,li)=>{
+    for(let ni=0;ni<count;ni++){
+      const x=(li-(layers.length-1)/2)*layerSpacing, y=(ni-(count-1)/2)*1.1;
+      const isGold=(li===layers.length-1)||(li===0);
+      const m=new THREE.Mesh(new THREE.SphereGeometry(isGold?.14:.1,12,12),new THREE.MeshBasicMaterial({color:isGold?0xd4a843:0x4ab3f4,transparent:true,opacity:isGold?.95:.8}));
+      m.position.set(x,y,0);
+      const r=new THREE.Mesh(new THREE.TorusGeometry(isGold?.22:.17,.015,8,32),new THREE.MeshBasicMaterial({color:isGold?0xd4a843:0x4ab3f4,transparent:true,opacity:.3}));
+      r.position.set(x,y,0);
+      scene.add(m); scene.add(r);
+      allNodes.push({mesh:m,ring:r,x,y,li,ni,isGold});
+    }
+  });
+
+  const connLines=[];
+  for(let li=0;li<layers.length-1;li++){
+    const from=allNodes.filter(n=>n.li===li), to=allNodes.filter(n=>n.li===li+1);
+    from.forEach(f=>to.forEach(tt=>{
+      const active=Math.random()<0.6;
+      const mat=new THREE.LineBasicMaterial({color:active?0x4ab3f4:0x2266aa,transparent:true,opacity:active?.4:.15});
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(f.x,f.y,0),new THREE.Vector3(tt.x,tt.y,0)]),mat));
+      connLines.push({mat,active,phase:Math.random()*Math.PI*2});
+    }));
+  }
+
+  const dpGeo=new THREE.BufferGeometry(), dpN=200, dpPos=new Float32Array(dpN*3);
+  for(let i=0;i<dpN;i++){dpPos[i*3]=(Math.random()-.5)*14;dpPos[i*3+1]=(Math.random()-.5)*8;dpPos[i*3+2]=(Math.random()-.5)*6-2;}
+  dpGeo.setAttribute('position',new THREE.BufferAttribute(dpPos,3));
+  scene.add(new THREE.Points(dpGeo,new THREE.PointsMaterial({color:0x4ab3f4,size:.04,transparent:true,opacity:.4,sizeAttenuation:true})));
+
+  window.addEventListener('resize',resize);
+  let t=0;
+  function animate(){
+    requestAnimationFrame(animate); t+=.012;
+    connLines.forEach(c=>{if(c.active) c.mat.opacity=.2+Math.abs(Math.sin(t*1.5+c.phase))*.45;});
+    allNodes.forEach((n,i)=>{const pulse=.15+Math.abs(Math.sin(t*1.2+i*.4))*.2;n.ring.scale.setScalar(1+pulse*.5);n.ring.material.opacity=.1+pulse*.4;});
+    camera.position.x=Math.sin(t*.2)*1.5;
+    camera.position.y=Math.cos(t*.15)*.8;
+    camera.lookAt(0,0,0);
+    renderer.render(scene,camera);
+  }
+  animate();
+})();
+
+// ============================
+// SPLASH — NEURAL GRID
+// ============================
+(function(){
+  const canvas = document.getElementById('splash-canvas');
+  if(!canvas || typeof THREE === 'undefined') return;
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:false});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setClearColor(0x000308, 1);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 300);
+  camera.position.set(0, 0, 10);
+  function resize(){const W=window.innerWidth,H=window.innerHeight;renderer.setSize(W,H);camera.aspect=W/H;camera.updateProjectionMatrix();}
+  resize(); window.addEventListener('resize',resize);
+
+  const SN=120, snPos=[], snVel=[], snMeshes=[];
+  for(let i=0;i<SN;i++){
+    const p=new THREE.Vector3((Math.random()-.5)*28,(Math.random()-.5)*16,(Math.random()-.5)*6-2);
+    snPos.push(p);
+    snVel.push(new THREE.Vector3((Math.random()-.5)*.01,(Math.random()-.5)*.008,(Math.random()-.5)*.003));
+    const isGold=Math.random()<.15, size=isGold?.14:.06+Math.random()*.05;
+    const m=new THREE.Mesh(new THREE.SphereGeometry(size,8,8),new THREE.MeshBasicMaterial({color:isGold?0xd4a843:0x4ab3f4,transparent:true,opacity:isGold?.95:.65+Math.random()*.35}));
+    m.position.copy(p); scene.add(m); snMeshes.push({mesh:m,isGold});
+  }
+
+  const splashEdgeGroup=new THREE.Group(); scene.add(splashEdgeGroup); const SMAX=6;
+  function buildSplashEdges(){
+    splashEdgeGroup.clear();
+    for(let i=0;i<SN;i++) for(let j=i+1;j<SN;j++){
+      const d=snPos[i].distanceTo(snPos[j]);
+      if(d<SMAX){
+        const op=(1-d/SMAX)*.5, ig=snMeshes[i].isGold||snMeshes[j].isGold;
+        splashEdgeGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([snPos[i].clone(),snPos[j].clone()]),new THREE.LineBasicMaterial({color:ig?0xd4a843:0x4ab3f4,transparent:true,opacity:op})));
+      }
+    }
+  }
+  buildSplashEdges();
+
+  const starGeo=new THREE.BufferGeometry(), sN=3000, sPos=new Float32Array(sN*3);
+  for(let i=0;i<sN;i++){sPos[i*3]=(Math.random()-.5)*200;sPos[i*3+1]=(Math.random()-.5)*200;sPos[i*3+2]=(Math.random()-.5)*200-30;}
+  starGeo.setAttribute('position',new THREE.BufferAttribute(sPos,3));
+  scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0x88bbff,size:.15,transparent:true,opacity:.5,sizeAttenuation:true})));
+
+  const splashPulses=[], splashEdgeArr=[];
+  for(let i=0;i<SN;i++) for(let j=i+1;j<SN;j++) if(snPos[i].distanceTo(snPos[j])<SMAX) splashEdgeArr.push([i,j]);
+  setInterval(()=>{if(splashEdgeArr.length) splashPulses.push({pair:splashEdgeArr[Math.floor(Math.random()*splashEdgeArr.length)],progress:0,speed:.012+Math.random()*.018});},150);
+
+  const spDotPool=[];
+  for(let i=0;i<50;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.09,6,6),new THREE.MeshBasicMaterial({color:0xd4a843,transparent:true,opacity:0}));scene.add(m);spDotPool.push(m);}
+
+  let spt=0, sprebuild=0, stopped=false;
+  function animate(){
+    if(stopped) return;
+    requestAnimationFrame(animate); spt+=.006; sprebuild++;
+    snPos.forEach((p,i)=>{
+      p.add(snVel[i]);
+      if(Math.abs(p.x)>14) snVel[i].x*=-1;
+      if(Math.abs(p.y)>8)  snVel[i].y*=-1;
+      if(p.z>2||p.z<-6)    snVel[i].z*=-1;
+      snMeshes[i].mesh.position.copy(p);
+    });
+    if(sprebuild%10===0) buildSplashEdges();
+    splashPulses.forEach((p,pi)=>{
+      p.progress+=p.speed;
+      const dot=spDotPool[pi%spDotPool.length];
+      if(p.progress<=1&&p.pair){dot.position.lerpVectors(snPos[p.pair[0]],snPos[p.pair[1]],p.progress);dot.material.color.setHex((snMeshes[p.pair[0]].isGold||snMeshes[p.pair[1]].isGold)?0xf0d080:0x88d4ff);dot.material.opacity=.95;}
+      else dot.material.opacity=0;
+    });
+    for(let i=splashPulses.length-1;i>=0;i--) if(splashPulses[i].progress>1) splashPulses.splice(i,1);
+    camera.position.x=Math.sin(spt*.12)*2;
+    camera.position.y=Math.cos(spt*.09)*1;
+    camera.lookAt(0,0,0);
+    renderer.render(scene,camera);
+  }
+  animate();
+  window._stopSplashCanvas = ()=>{ stopped=true; };
+})();
+
+
+function enterSite(){
+  const splash = document.getElementById('splash');
+  splash.classList.add('splash-exit');
+  if(window._stopSplashCanvas) window._stopSplashCanvas();
+  setTimeout(()=>{ splash.style.display='none'; document.body.style.overflow='auto'; }, 850);
+}
+document.body.style.overflow = 'hidden';
+
+// ============================
+// CTA BACKGROUND — NEURAL PARTICLES
+// ============================
+(function(){
+  const canvas = document.getElementById('ctaCanvas');
+  if(!canvas) return;
+  const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  const scene = new THREE.Scene();
+  function resize(){const W=canvas.parentElement.offsetWidth,H=canvas.parentElement.offsetHeight;renderer.setSize(W,H);camera.aspect=W/H;camera.updateProjectionMatrix();}
+  const camera = new THREE.PerspectiveCamera(60,1,.1,100);
+  camera.position.z=5; resize();
+
+  const CN=60, cPos=[], cVel=[], cMeshes=[];
+  for(let i=0;i<CN;i++){
+    const p=new THREE.Vector3((Math.random()-.5)*14,(Math.random()-.5)*8,(Math.random()-.5)*4);
+    cPos.push(p); cVel.push(new THREE.Vector3((Math.random()-.5)*.007,(Math.random()-.5)*.005,0));
+    const isGold=Math.random()<.25, size=isGold?.1:.05+Math.random()*.04;
+    const m=new THREE.Mesh(new THREE.SphereGeometry(size,8,8),new THREE.MeshBasicMaterial({color:isGold?0xd4a843:0x4ab3f4,transparent:true,opacity:isGold?.9:.6+Math.random()*.3}));
+    m.position.copy(p); scene.add(m); cMeshes.push({mesh:m,isGold});
+  }
+
+  const ctaEdgeGroup=new THREE.Group(); scene.add(ctaEdgeGroup); const CMAX=4;
+  function buildCtaEdges(){
+    ctaEdgeGroup.clear();
+    for(let i=0;i<CN;i++) for(let j=i+1;j<CN;j++){
+      const d=cPos[i].distanceTo(cPos[j]);
+      if(d<CMAX){
+        const ig=cMeshes[i].isGold||cMeshes[j].isGold;
+        ctaEdgeGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([cPos[i].clone(),cPos[j].clone()]),new THREE.LineBasicMaterial({color:ig?0xd4a843:0x4ab3f4,transparent:true,opacity:(1-d/CMAX)*.5})));
+      }
+    }
+  }
+  buildCtaEdges();
+
+  const pGeo=new THREE.BufferGeometry(), pN=300, pPos=new Float32Array(pN*3);
+  for(let i=0;i<pN;i++){pPos[i*3]=(Math.random()-.5)*18;pPos[i*3+1]=(Math.random()-.5)*10;pPos[i*3+2]=(Math.random()-.5)*6;}
+  pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+  scene.add(new THREE.Points(pGeo,new THREE.PointsMaterial({color:0x4ab3f4,size:.03,transparent:true,opacity:.3,sizeAttenuation:true})));
+
+  window.addEventListener('resize',resize);
+  let ct=0, crebuild=0;
+  function animate(){
+    requestAnimationFrame(animate); ct+=.007; crebuild++;
+    cPos.forEach((p,i)=>{
+      p.add(cVel[i]);
+      if(Math.abs(p.x)>7) cVel[i].x*=-1;
+      if(Math.abs(p.y)>4) cVel[i].y*=-1;
+      cMeshes[i].mesh.position.copy(p);
+    });
+    if(crebuild%12===0) buildCtaEdges();
+    renderer.render(scene,camera);
+  }
+  animate();
+})();
+
+
+// ============================
+// LANG / FAQ / COPY / REVEAL
+// ============================
+function setLang(lang,e){
+  document.querySelectorAll('.fa-t').forEach(el=>el.style.display=lang==='fa'?'':'none');
+  document.querySelectorAll('.en-t').forEach(el=>el.style.display=lang==='en'?'':'none');
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('active'));
+  if(e) e.target.classList.add('active');
+}
+function toggleFaq(el){ el.classList.toggle('open'); }
+function copyId(el){
+  navigator.clipboard.writeText('@Ham8082');
+  const span = el.querySelector('.contact-pill-copy');
+  const orig = span.textContent;
+  span.textContent = '✅ کپی شد!';
+  setTimeout(()=>span.textContent=orig, 2000);
+}
+const obs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('visible'); });
+},{threshold:.07});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+</script>
+</body>
+</html>
